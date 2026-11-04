@@ -1,0 +1,17 @@
+\begin{Verbatim}[commandchars=\\\{\}]
+		\PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{gaussian\PYGZus{}elimination}\PYG{p}{(}\PYG{n}{A}\PYG{p}{,} \PYG{n}{b}\PYG{p}{):}
+		\PYG{n}{n} \PYG{o}{=} \PYG{n+nb}{len}\PYG{p}{(}\PYG{n}{b}\PYG{p}{)}
+		\PYG{n}{Ab} \PYG{o}{=} \PYG{n}{np}\PYG{o}{.}\PYG{n}{column\PYGZus{}stack}\PYG{p}{([}\PYG{n}{A}\PYG{o}{.}\PYG{n}{copy}\PYG{p}{(),} \PYG{n}{b}\PYG{o}{.}\PYG{n}{copy}\PYG{p}{()])}
+		\PYG{k}{for} \PYG{n}{i} \PYG{o+ow}{in} \PYG{n+nb}{range}\PYG{p}{(}\PYG{n}{n}\PYG{p}{):}
+		\PYG{n}{max\PYGZus{}row} \PYG{o}{=} \PYG{n}{np}\PYG{o}{.}\PYG{n}{argmax}\PYG{p}{(}\PYG{n}{np}\PYG{o}{.}\PYG{n}{abs}\PYG{p}{(}\PYG{n}{Ab}\PYG{p}{[}\PYG{n}{i}\PYG{p}{:}\PYG{n}{n}\PYG{p}{,} \PYG{n}{i}\PYG{p}{]))} \PYG{o}{+} \PYG{n}{i}
+		\PYG{n}{Ab}\PYG{p}{[[}\PYG{n}{i}\PYG{p}{,} \PYG{n}{max\PYGZus{}row}\PYG{p}{]]} \PYG{o}{=} \PYG{n}{Ab}\PYG{p}{[[}\PYG{n}{max\PYGZus{}row}\PYG{p}{,} \PYG{n}{i}\PYG{p}{]]}
+		\PYG{k}{if} \PYG{n+nb}{abs}\PYG{p}{(}\PYG{n}{Ab}\PYG{p}{[}\PYG{n}{i}\PYG{p}{,}\PYG{n}{i}\PYG{p}{])} \PYG{o}{\PYGZlt{}} \PYG{l+m+mf}{1e\PYGZhy{}10}\PYG{p}{:}
+		\PYG{k}{return} \PYG{k+kc}{None}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}singular\PYGZus{}matrix\PYGZdq{}}
+		\PYG{k}{for} \PYG{n}{j} \PYG{o+ow}{in} \PYG{n+nb}{range}\PYG{p}{(}\PYG{n}{i}\PYG{o}{+}\PYG{l+m+mi}{1}\PYG{p}{,}\PYG{n}{n}\PYG{p}{):}
+		\PYG{n}{factor} \PYG{o}{=} \PYG{n}{Ab}\PYG{p}{[}\PYG{n}{j}\PYG{p}{,}\PYG{n}{i}\PYG{p}{]} \PYG{o}{/} \PYG{n}{Ab}\PYG{p}{[}\PYG{n}{i}\PYG{p}{,}\PYG{n}{i}\PYG{p}{]}
+		\PYG{n}{Ab}\PYG{p}{[}\PYG{n}{j}\PYG{p}{,}\PYG{n}{i}\PYG{p}{:]} \PYG{o}{\PYGZhy{}=} \PYG{n}{factor} \PYG{o}{*} \PYG{n}{Ab}\PYG{p}{[}\PYG{n}{i}\PYG{p}{,}\PYG{n}{i}\PYG{p}{:]}
+		\PYG{n}{x} \PYG{o}{=} \PYG{n}{np}\PYG{o}{.}\PYG{n}{zeros}\PYG{p}{(}\PYG{n}{n}\PYG{p}{)}
+		\PYG{k}{for} \PYG{n}{i} \PYG{o+ow}{in} \PYG{n+nb}{range}\PYG{p}{(}\PYG{n}{n}\PYG{o}{\PYGZhy{}}\PYG{l+m+mi}{1}\PYG{p}{,}\PYG{o}{\PYGZhy{}}\PYG{l+m+mi}{1}\PYG{p}{,}\PYG{o}{\PYGZhy{}}\PYG{l+m+mi}{1}\PYG{p}{):}
+		\PYG{n}{x}\PYG{p}{[}\PYG{n}{i}\PYG{p}{]} \PYG{o}{=} \PYG{p}{(}\PYG{n}{Ab}\PYG{p}{[}\PYG{n}{i}\PYG{p}{,}\PYG{o}{\PYGZhy{}}\PYG{l+m+mi}{1}\PYG{p}{]} \PYG{o}{\PYGZhy{}} \PYG{n}{np}\PYG{o}{.}\PYG{n}{dot}\PYG{p}{(}\PYG{n}{Ab}\PYG{p}{[}\PYG{n}{i}\PYG{p}{,}\PYG{n}{i}\PYG{o}{+}\PYG{l+m+mi}{1}\PYG{p}{:}\PYG{n}{n}\PYG{p}{],} \PYG{n}{x}\PYG{p}{[}\PYG{n}{i}\PYG{o}{+}\PYG{l+m+mi}{1}\PYG{p}{:}\PYG{n}{n}\PYG{p}{]))} \PYG{o}{/} \PYG{n}{Ab}\PYG{p}{[}\PYG{n}{i}\PYG{p}{,}\PYG{n}{i}\PYG{p}{]}
+		\PYG{k}{return} \PYG{n}{x}\PYG{p}{,} \PYG{l+s+s2}{\PYGZdq{}unique\PYGZus{}solution\PYGZdq{}}
+\end{Verbatim}

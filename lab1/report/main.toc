@@ -1,0 +1,36 @@
+\babel@toc {english}{}\relax 
+\contentsline {section}{Introduction}{3}{Doc-Start}%
+\contentsline {section}{\numberline {1}Theoretical Background}{4}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Decision Tree}{4}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Regression Tree}{4}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Classification Tree}{4}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Random Forest}{4}{subsection.1.4}%
+\contentsline {subsection}{\numberline {1.5}Model Evaluation}{5}{subsection.1.5}%
+\contentsline {subsubsection}{\numberline {1.5.1}Regression Metrics:}{5}{subsubsection.1.5.1}%
+\contentsline {subsubsection}{\numberline {1.5.2}Classification Metrics:}{5}{subsubsection.1.5.2}%
+\contentsline {subsection}{\numberline {1.6}SMOTE (Synthetic Minority Over-sampling Technique)}{5}{subsection.1.6}%
+\contentsline {subsection}{\numberline {1.7}Cross-Validation}{6}{subsection.1.7}%
+\contentsline {section}{\numberline {2}Dataset Overview and Preparation}{7}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Dataset Description}{7}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Data Splitting}{8}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Feature Preprocessing}{8}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}Target Variable Preparation}{8}{subsection.2.4}%
+\contentsline {subsection}{\numberline {2.5}Handling Class Imbalance}{8}{subsection.2.5}%
+\contentsline {section}{\numberline {3}Regression Decision Tree}{10}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Hyperparameter Tuning (Custom Implementation)}{10}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Scikit-Learn Implementation and Comparison}{11}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Selected Model Visualisation}{11}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Final Model Evaluation on Test Data}{12}{subsection.3.4}%
+\contentsline {section}{\numberline {4}Classification Decision Tree}{14}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Hyperparameter Tuning}{14}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Scikit-learn Implementation and Comparison}{16}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Selected Model Visualisation}{16}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Final Model Evaluation on Test Data}{17}{subsection.4.4}%
+\contentsline {section}{\numberline {5}Regression Random Forest}{19}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Hyperparameter Tuning and Cross-Validation}{19}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Scikit-learn Implementation and Comparison}{20}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Final Model Evaluation on Test Data}{20}{subsection.5.3}%
+\contentsline {section}{\numberline {6}Discussion}{22}{section.6}%
+\contentsline {section}{Conclusion}{23}{section.6}%
+\contentsline {section}{References}{24}{section.6}%
+\contentsline {section}{\numberline {A}Code Listings}{25}{appendix.A}%

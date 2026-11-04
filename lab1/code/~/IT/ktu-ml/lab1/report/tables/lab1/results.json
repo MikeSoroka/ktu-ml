@@ -1,0 +1,178 @@
+{
+  "n_total": 5000,
+  "n_train": 4000,
+  "n_test": 1000,
+  "skew_price": 0.9789911391019707,
+  "skew_log_price": -0.1388603748049727,
+  "lot_missing_by_type": {
+    "Bungalow": 0.0,
+    "Condo": 1.0,
+    "Duplex": 0.0,
+    "Single Family": 0.0,
+    "Townhouse": 0.0,
+    "Triplex": 0.0
+  },
+  "renovated_share": 0.3184,
+  "renovation_before_built": 0,
+  "corr_with_price": {
+    "bedrooms": 0.466,
+    "bathrooms": 0.457,
+    "living_area_sqft": 0.632,
+    "lot_size_sqft": 0.172,
+    "year_built": 0.058,
+    "renovation_year": 0.027,
+    "sale_year": 0.285,
+    "ln_sale_price": 0.968,
+    "sale_price": 1.0
+  },
+  "corr_with_log_price": {
+    "bedrooms": 0.446,
+    "bathrooms": 0.423,
+    "living_area_sqft": 0.602,
+    "lot_size_sqft": 0.21,
+    "year_built": 0.054,
+    "renovation_year": 0.024,
+    "sale_year": 0.285,
+    "ln_sale_price": 1.0,
+    "sale_price": 0.968
+  },
+  "n_features_encoded": 46,
+  "city_ref": "Montréal",
+  "type_ref": "Single Family",
+  "gd_iterations": 2863,
+  "gd_final_loss": 0.01161358786722395,
+  "ols_train_mse_log": 0.01161358771785589,
+  "max_abs_coef_diff": 0.00014826305029025377,
+  "insignificant_full": [
+    "age",
+    "renovated",
+    "city_Boucherville",
+    "city_Saint-Bruno-de-Montarville"
+  ],
+  "n_selected": 42,
+  "eliminated": [
+    "city_Boucherville",
+    "age",
+    "renovated",
+    "city_Saint-Bruno-de-Montarville"
+  ],
+  "top3": [
+    "sale_year",
+    "living_area_sqft",
+    "city_Québec"
+  ],
+  "cv": {
+    "Significant": {
+      "RMSE": {
+        "mean": 55703.35170823778,
+        "std": 1404.0776640831534
+      },
+      "MAE": {
+        "mean": 41229.18062195629,
+        "std": 1027.9710398900625
+      },
+      "MAPE": {
+        "mean": 8.641000678606545,
+        "std": 0.18947092210673475
+      },
+      "R2": {
+        "mean": 0.89951818380189,
+        "std": 0.003937241494719415
+      }
+    },
+    "Top 3": {
+      "RMSE": {
+        "mean": 122619.19905668087,
+        "std": 4897.648371167516
+      },
+      "MAE": {
+        "mean": 96149.90322215656,
+        "std": 2601.5265391111807
+      },
+      "MAPE": {
+        "mean": 22.22363469667732,
+        "std": 0.8550752039318817
+      },
+      "R2": {
+        "mean": 0.5127048794634981,
+        "std": 0.03526433029591384
+      }
+    },
+    "All": {
+      "RMSE": {
+        "mean": 55778.976464942854,
+        "std": 1345.4137803268582
+      },
+      "MAE": {
+        "mean": 41271.46047090968,
+        "std": 1033.0949780368517
+      },
+      "MAPE": {
+        "mean": 8.650339118404364,
+        "std": 0.20150466763474106
+      },
+      "R2": {
+        "mean": 0.8992322539974624,
+        "std": 0.0042066633212708895
+      }
+    }
+  },
+  "test": [
+    {
+      "Model": "Significant",
+      "Sample": "Train",
+      "RMSE": 55049.415625523325,
+      "MAE": 40707.81305285589,
+      "MAPE": 8.52748590012465,
+      "R2": 0.9022931362245864
+    },
+    {
+      "Model": "Significant",
+      "Sample": "Test",
+      "RMSE": 55757.61623358491,
+      "MAE": 40033.249183825304,
+      "MAPE": 8.390996072791781,
+      "R2": 0.9051310107328148
+    },
+    {
+      "Model": "Top 3",
+      "Sample": "Train",
+      "RMSE": 122536.45770180246,
+      "MAE": 96047.93705105176,
+      "MAPE": 22.20256371353959,
+      "R2": 0.5158830480338455
+    },
+    {
+      "Model": "Top 3",
+      "Sample": "Test",
+      "RMSE": 121193.38152161366,
+      "MAE": 92915.28390542978,
+      "MAPE": 22.039721013714626,
+      "R2": 0.5517981101816236
+    },
+    {
+      "Model": "All",
+      "Sample": "Train",
+      "RMSE": 55047.72079490865,
+      "MAE": 40691.601516445844,
+      "MAPE": 8.52406193378211,
+      "R2": 0.9022991524205064
+    },
+    {
+      "Model": "All",
+      "Sample": "Test",
+      "RMSE": 55885.29922954676,
+      "MAE": 40122.291813279924,
+      "MAPE": 8.407466474185682,
+      "R2": 0.9046960198940417
+    }
+  ],
+  "test_resid_shapiro_p": 0.05488128993312943,
+  "test_abs_pct_err_within_10": 0.675,
+  "test_abs_pct_err_within_20": 0.938,
+  "sk_max_coef_diff": 4.551914400963142e-14,
+  "example_predictions": [
+    480231.1054925668,
+    706175.7420803495
+  ]
+}

@@ -1,0 +1,575 @@
+\documentclass[12pt]{article}
+
+% -------------------------------------------------
+% Packages
+% -------------------------------------------------
+\usepackage[english]{babel}
+\usepackage{geometry}
+
+\usepackage{fontspec}
+\usepackage{graphicx}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{enumitem}
+
+% Math packages
+\usepackage{mathtools}
+\usepackage{amsmath}
+\usepackage{unicode-math}
+
+% Tables
+\usepackage{longtable}
+\usepackage{booktabs}
+
+% Tools
+\usepackage{etoolbox}
+\usepackage{csquotes}
+
+% Table of contents formatting
+\usepackage[nottoc]{tocbibind}
+\usepackage{tocloft}
+
+% minted is required by ktu.sty (style settings only, no -shell-escape needed here)
+\usepackage{minted}
+
+% Custom style
+\usepackage{ktu}
+
+\usepackage{hyperref}
+
+% -------------------------------------------------
+% Python listing style
+% -------------------------------------------------
+\usepackage{listings}
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\scriptsize,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    breaklines=true,
+    columns=fullflexible,
+    keepspaces=true,
+    xleftmargin=2em,
+    framexleftmargin=1.5em,
+    extendedchars=true,
+    literate={é}{{\'e}}1 {É}{{\'E}}1 {è}{{\`e}}1 {Î}{{\^I}}1 {î}{{\^i}}1 {ô}{{\^o}}1
+}
+
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{6pt}
+
+\newcommand{\var}[1]{\texttt{#1}}
+
+% -------------------------------------------------
+\begin{document}
+% -------------------------------------------------
+
+\input{titlepage_lab1}
+
+\tableofcontents
+
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+The goal of this laboratory work is to build a linear regression in two unique ways, OLS and gradient descent, that predicts a given target feature.
+The \textit{Quebec Housing Sales price} dataset was used, with the target variable \var{sale\_price}.
+
+The work consists of two parts. The first part is dedicated to data analysis and preparation: descriptive statistics, distributions, missing values, outliers and relationships between the variables are analyzed and the data are prepared for a linear regression. The second part is dedicated to the regression itself: the two above-mentioned methods are implemented, the significance of the coefficients is tested, the model is cross-validated, evaluated on a test sample, compared with the scikit-learn implementation and finally wrapped into a predictor that accepts a single record in the original format.
+
+All calculations were performed in Python (NumPy, pandas, SciPy, Matplotlib); scikit-learn was used for the comparison in Section~\ref{sec:sklearn}. The source code is given in Appendix~\ref{app:code}.
+
+\section{Theoretical Background}
+
+\subsection{Multivariable Linear Regression}
+
+A linear regression model assumes that the target $y$ is a linear combination of $p$ explanatory variables plus random noise:
+\begin{equation}
+	y = \beta_0 + \beta_1 x_1 + \dots + \beta_p x_p + \varepsilon, \qquad \varepsilon \sim N(0, \sigma^2).
+\end{equation}
+For $n$ observations, with a column of ones added to the design matrix $X \in \mathbb{R}^{n \times (p+1)}$, the model is written as $\mathbf{y} = X\boldsymbol{\beta} + \boldsymbol{\varepsilon}$. The coefficients are chosen to minimise the mean squared error
+\begin{equation}
+	J(\boldsymbol{\beta}) = \frac{1}{n}\,\lVert \mathbf{y} - X\boldsymbol{\beta} \rVert^2 .
+\end{equation}
+
+\subsection{Least Squares Method}
+
+Setting the gradient of $J$ to zero gives the normal equations $X^\top X \boldsymbol{\beta} = X^\top \mathbf{y}$ and the closed-form solution
+\begin{equation}
+	\hat{\boldsymbol{\beta}} = (X^\top X)^{-1} X^\top \mathbf{y}.
+\end{equation}
+In the implementation the linear system is solved directly (\texttt{numpy.linalg.solve}) instead of inverting the matrix, which is numerically more stable.
+
+\subsection{Gradient Descent}
+
+Gradient descent minimises $J$ iteratively. The gradient of the loss is
+\begin{equation}
+	\nabla J(\boldsymbol{\beta}) = \frac{2}{n} X^\top (X\boldsymbol{\beta} - \mathbf{y}).
+\end{equation}
+The momentum modification was used, which accumulates a velocity vector and converges much faster when the model has many dummy variables:
+\begin{equation}
+	\mathbf{v}_{k+1} = \mu \mathbf{v}_k - \eta \nabla J(\boldsymbol{\beta}_k), \qquad
+	\boldsymbol{\beta}_{k+1} = \boldsymbol{\beta}_k + \mathbf{v}_{k+1},
+\end{equation}
+with learning rate $\eta = 0.05$ and momentum $\mu = 0.9$. Iterations stop when the change of the loss becomes smaller than $10^{-12}$.
+
+\subsection{Significance of the Coefficients}
+
+For each coefficient the hypothesis $H_0\colon \beta_j = 0$ is tested against $H_1\colon \beta_j \neq 0$ with the statistic
+\begin{equation}
+	t_j = \frac{\hat\beta_j}{\mathrm{SE}(\hat\beta_j)}, \qquad
+	\mathrm{SE}(\hat\beta_j) = \sqrt{\hat\sigma^2 \left[(X^\top X)^{-1}\right]_{jj}}, \qquad
+	\hat\sigma^2 = \frac{\lVert \mathbf{y} - X\hat{\boldsymbol{\beta}}\rVert^2}{n - p - 1},
+\end{equation}
+which follows Student's $t$ distribution with $n-p-1$ degrees of freedom under $H_0$. A coefficient is significant if the $p$-value is lower than $\alpha = 0.05$.
+
+\subsection{Error Metrics}
+
+With $y_i$ the actual and $\hat y_i$ the predicted price:
+\begin{gather}
+	\mathrm{RMSE} = \sqrt{\tfrac{1}{n}\textstyle\sum_i (y_i - \hat y_i)^2}, \qquad
+	\mathrm{MAE} = \tfrac{1}{n}\textstyle\sum_i |y_i - \hat y_i|, \\
+	\mathrm{MAPE} = \tfrac{100\%}{n}\textstyle\sum_i \left|\frac{y_i - \hat y_i}{y_i}\right|, \qquad
+	R^2 = 1 - \frac{\sum_i (y_i - \hat y_i)^2}{\sum_i (y_i - \bar y)^2}.
+\end{gather}
+All metrics in this report are computed in the original price scale (CAD), even though the model is fitted to the logarithm of the price (see Section~\ref{sec:prep}).
+
+\subsection{$k$-Fold Cross-Validation}
+
+The training sample is divided into $k$ disjoint folds of (almost) equal size. The model is trained $k$ times, each time on $k-1$ folds, and evaluated on the remaining one. The mean of the metrics estimates the expected error on unseen data and the standard deviation shows its stability. In this work $k = 5$, and all preprocessing parameters were re-estimated on the training part of every fold.
+
+\section{Dataset}
+
+The \textit{Quebec Housing Sales price} dataset contains 5,000 records of residential property sales in 32 cities of the province of Quebec, Canada, in 2021--2025. Besides the identifier \var{property\_id} (which was removed), it contains 13 variables (Table~\ref{tab:features}). Since there are fewer than 20 features, all of them were considered.
+
+\begin{table}[H]
+	\centering
+	\caption{Variables of the dataset}
+	\label{tab:features}
+	\small
+	\begin{tabular}{lll}
+		\toprule
+		\textbf{Variable} & \textbf{Type} & \textbf{Description} \\
+		\midrule
+		\var{city} & categorical & City where the property is located \\
+		\var{neighborhood} & categorical & Neighbourhood within the city \\
+		\var{property\_type} & categorical & Type of property (6 types, Fig.~\ref{fig:boxtype}) \\
+		\var{garage} & categorical (binary) & Yes / No \\
+		\var{basement} & categorical (binary) & Yes / No \\
+		\var{bedrooms} & continuous (discrete) & Number of bedrooms \\
+		\var{bathrooms} & continuous (discrete) & Number of bathrooms \\
+		\var{living\_area\_sqft} & continuous & Living area, square feet \\
+		\var{lot\_size\_sqft} & continuous & Lot size, square feet \\
+		\var{year\_built} & continuous & Year of construction \\
+		\var{renovation\_year} & continuous & Year of the last renovation \\
+		\var{sale\_year} & continuous & Year of the sale \\
+		\var{sale\_price} & continuous (target) & Sale price, CAD \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+A random data split was performed with a fixed seed, dividing the data into a training sample of 4,000 records (80\%) and a test sample of 1,000 records (20\%). All transformation parameters were obtained from the training sample. The test sample was used only for the final evaluation. 
+
+\section{Data Quality Analysis}
+
+\subsection{Summary of the Dataset}
+
+Descriptive statistics of continuous and categorical variables are given in Tables~\ref{tab:qcont} and~\ref{tab:qcat} respectively.
+
+\begin{table}[H]
+	\centering
+	\caption{Data quality report for continuous variables}
+	\label{tab:qcont}
+	\footnotesize
+	\setlength{\tabcolsep}{3pt}
+	\input{tables/lab1/quality_continuous}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Data quality report for categorical variables}
+	\label{tab:qcat}
+	\footnotesize
+	\setlength{\tabcolsep}{3pt}
+	\input{tables/lab1/quality_categorical}
+\end{table}
+
+There are only 2 variables containing missing values: \var{lot\_size\_sqft} (24.22\%) and \var{renovation\_year} (68.16\%). Variables \var{bedrooms}, \var{bathrooms} and \var{sale\_year} have low cardinality (5--8 values), so they are discrete, yet ordered and therefore suitable as numeric inputs. \var{city} (32 levels) and \var{neighborhood} (72 levels) have high cardinality; Montréal is the most frequent city (18.4\%) and Single Family the most frequent property type (45.1\%).
+
+\subsection{Distributions of Continuous Variables}
+
+Histograms of the continuous variables are given in Fig.~\ref{fig:hist}.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{lab1/histograms.pdf}
+	\caption{Histograms of continuous variables}
+	\label{fig:hist}
+\end{figure}
+
+\begin{itemize}
+	\item \var{sale\_price} is unimodal and \textbf{right-skewed} (skewness 0.98), resembling a log-normal distribution: most prices are 300--600 thousand CAD with a long tail up to 1.4 million. After the logarithmic transformation the distribution becomes almost symmetric (skewness $-0.14$, Fig.~\ref{fig:loghist}).
+	\item \var{living\_area\_sqft} and \var{lot\_size\_sqft} are right-skewed (approximately log-normal / gamma-like), with a few large properties.
+	\item \var{bedrooms} and \var{bathrooms} are discrete, unimodal and slightly right-skewed (similar to a Poisson distribution).
+	\item \var{year\_built} is close to a \textbf{uniform} distribution in 1955--2023, with a small number of old houses built before 1950 (left tail).
+	\item \var{renovation\_year} (renovated properties only) is approximately uniform in 2005--2025.
+	\item \var{sale\_year} is discrete with five values; the number of sales grows each year.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.55\textwidth]{lab1/hist_log_price.pdf}
+	\caption{Histogram of the logarithm of the sale price}
+	\label{fig:loghist}
+\end{figure}
+
+\subsection{Data Quality Issues}
+
+\subsubsection{Missing Values}
+
+\begin{itemize}
+	\item \var{lot\_size\_sqft} is missing for exactly 100\% of Condo records and for 0\% of all other property types. The values are therefore not missing at random: an apartment simply has no private lot. Imputation by the mean or median would create non-existent lots, so the missing values were replaced with \textbf{0}. The Condo dummy variable in the model accounts for the difference of this group.
+	\item \var{renovation\_year} is missing for 68.16\% of records. A missing value means that the property has \textbf{never been renovated} (no renovation year is earlier than the construction year). The variable cannot be used directly; instead two derived variables were created: the binary flag \var{renovated} and \var{years\_since\_update} $=$ \var{sale\_year} $-\max(\var{year\_built}, \var{renovation\_year})$.
+\end{itemize}
+
+\subsubsection{Outliers}
+
+Outliers were identified using the interquartile range rule: a value is an outlier if it lies outside $[Q_1 - 1.5\,\mathrm{IQR},\; Q_3 + 1.5\,\mathrm{IQR}]$ (Table~\ref{tab:outliers}, Fig.~\ref{fig:boxplots}).
+
+\begin{table}[H]
+	\centering
+	\caption{Outliers detected by the IQR rule (whole dataset)}
+	\label{tab:outliers}
+	\small
+	\input{tables/lab1/outliers}
+\end{table}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{lab1/boxplots.pdf}
+	\caption{Box plots of continuous variables}
+	\label{fig:boxplots}
+\end{figure}
+
+The share of outliers is small (at most 2.3\%) and all of them are realistic values (e.g.\ 5--6 bathrooms, houses built around 1900, prices above 930 thousand CAD for large triplexes) rather than data entry errors, so no records were removed. Instead:
+\begin{itemize}
+	\item numeric features were \textbf{clipped} to the IQR bounds computed on the training sample, which limits the influence of extreme values on the least squares solution;
+	\item the target was \textbf{log-transformed}; this removes the long right tail (the number of IQR outliers drops from 89 to 31, i.e.\ 0.6\%, and those remaining lie only slightly outside the bounds of $\ln(\var{sale\_price})$) and makes the effects multiplicative, which suits prices (e.g.\ the same extra area is worth more in an expensive city).
+\end{itemize}
+
+\subsubsection{Other Issues}
+
+\var{neighborhood} is almost fully nested within \var{city}: 70 of 72 neighbourhoods belong to a single city, while the generic name \enquote{Centre-Ville} is shared by 10 cities. It is therefore largely redundant. A quick check with 5-fold cross-validation showed that adding its 71 dummy variables does not improve the model ($R^2$ 0.912 without vs.\ 0.911 with it), so \var{neighborhood} was excluded. There are no duplicate records and no logically inconsistent values (e.g.\ renovation before construction).
+
+\subsection{Relationships Between Variables}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.75\textwidth]{lab1/scatter_area_price.pdf}
+	\caption{Living area vs.\ sale price by property type}
+	\label{fig:scatter}
+\end{figure}
+
+Figure~\ref{fig:scatter} shows a clear positive, approximately linear relationship between living area and price. The spread grows with the price, which is another argument for the logarithmic target. The property types form overlapping clouds: condos are small and cheap, triplexes large and expensive.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.75\textwidth]{lab1/box_price_type.pdf}
+	\caption{Sale price by property type}
+	\label{fig:boxtype}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.75\textwidth]{lab1/bar_price_city.pdf}
+	\caption{Median sale price by city}
+	\label{fig:city}
+\end{figure}
+
+Figure~\ref{fig:boxtype} shows that triplexes have the highest median price (782 thousand CAD) and condos and townhouses the lowest (358 thousand CAD). Location is an even stronger factor (Fig.~\ref{fig:city}): the median price ranges from 158 thousand CAD in Baie-Comeau to 591 thousand CAD in Terrebonne. Remote regional cities (Baie-Comeau, Sept-Îles, Rimouski, Val-d'Or) are the cheapest, while Montréal suburbs (Terrebonne, Pointe-Claire, Longueuil, Laval) are the most expensive.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{lab1/bar_binary.pdf}
+	\caption{Mean sale price (with 95\% confidence interval) by garage, basement and sale year}
+	\label{fig:binary}
+\end{figure}
+
+Properties with a garage or a basement are on average more expensive (Fig.~\ref{fig:binary}), and prices grow steadily from 2021 to 2025, which reflects market inflation.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{lab1/splom.pdf}
+	\caption{Scatter plot matrix (SPLOM) of numeric variables (random sample of 1,200 records)}
+	\label{fig:splom}
+\end{figure}
+
+The SPLOM (Fig.~\ref{fig:splom}) confirms that \var{bedrooms}, \var{bathrooms} and \var{living\_area\_sqft} are positively related both to the price and to one another, while \var{year\_built} shows no visible relationship with the price.
+
+\subsection{Correlation Matrix}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.75\textwidth]{lab1/correlation.pdf}
+	\caption{Pearson correlation matrix of continuous variables}
+	\label{fig:corr}
+\end{figure}
+
+The correlation matrix (Fig.~\ref{fig:corr}) shows:
+\begin{itemize}
+	\item the strongest correlation with the price is that of \var{living\_area\_sqft} ($r = 0.63$), followed by \var{bedrooms} (0.47), \var{bathrooms} (0.46) and \var{sale\_year} (0.29); \var{lot\_size\_sqft} is weakly correlated (0.17);
+	\item \var{year\_built} and \var{renovation\_year} are practically uncorrelated with the price ($r < 0.06$), although they can still matter in combination with other variables;
+	\item the explanatory variables \var{living\_area\_sqft}, \var{bedrooms} and \var{bathrooms} are moderately correlated with each other (0.55--0.68). This is mild multicollinearity: it inflates the standard errors of these coefficients but is not strong enough ($|r| < 0.8$) to require removing a variable;
+	\item correlations with $\ln(\var{sale\_price})$ are very similar to those with the original price.
+\end{itemize}
+
+\subsection{Data Preparation}
+\label{sec:prep}
+
+Data preparation was implemented as a \texttt{Preprocessor} class with \texttt{fit} and \texttt{transform} methods. All parameters (clipping bounds, means, standard deviations, category lists) are learnt by \texttt{fit} on the training sample only and are then applied unchanged to the test sample, cross-validation folds and new records. The following steps are performed:
+\begin{enumerate}
+	\item \textbf{Missing values:} \var{lot\_size\_sqft} $\to 0$ (condos); \var{renovation\_year} is replaced by derived variables.
+	\item \textbf{Derived variables:} \var{age} $=$ \var{sale\_year} $-$ \var{year\_built}; \var{renovated} (0/1); \var{years\_since\_update} $=$ \var{sale\_year} $- \max(\var{year\_built}, \var{renovation\_year})$.
+	\item \textbf{Outliers:} numeric variables are clipped to the IQR bounds of the training sample.
+	\item \textbf{Normalisation:} numeric variables (\var{bedrooms}, \var{bathrooms}, \var{living\_area\_sqft}, \var{lot\_size\_sqft}, \var{age}, \var{years\_since\_update}, \var{sale\_year}) are standardised, $z = (x - \bar x_{\text{train}})/s_{\text{train}}$. This makes the coefficients comparable and is necessary for the convergence of gradient descent.
+	\item \textbf{Categorical variables:} \var{garage}, \var{basement} $\to$ 0/1; \var{property\_type} and \var{city} are one-hot encoded with the most frequent level as the reference category (\textit{Single Family} and \textit{Montréal}) to avoid perfect multicollinearity with the intercept. Unknown categories in new data are encoded as the reference level.
+	\item \textbf{Target:} $y = \ln(\var{sale\_price})$; predictions are transformed back with $\exp(\cdot)$.
+\end{enumerate}
+
+The result is a design matrix with 46 explanatory variables (7 standardised numeric, 3 binary, 5 property type and 31 city dummies). A fragment of the prepared training data is shown in Table~\ref{tab:preview}.
+
+\begin{table}[H]
+	\centering
+	\caption{First rows of the prepared training data (first 10 columns)}
+	\label{tab:preview}
+	\scriptsize
+	\setlength{\tabcolsep}{3pt}
+	\input{tables/lab1/prepared_preview}
+\end{table}
+
+Because of the logarithmic target, a coefficient $\beta_j$ means that a one-unit increase of the $j$-th (standardised or binary) variable multiplies the price by $e^{\beta_j}$, i.e.\ changes it by approximately $100(e^{\beta_j}-1)\%$.
+
+\section{Linear Regression Model}
+
+\subsection{Implementation of Coefficient Estimation}
+
+Two custom models were implemented from scratch (Appendix~\ref{app:code}):
+\begin{itemize}
+	\item \texttt{LeastSquaresRegression} implements the solution of the corresponding derivative equation, thus minimizing the regression MSE, and additionally computes the standard errors, $t$-statistics and $p$-values of the coefficients;
+	\item \texttt{GradientDescentRegression} performs full-batch gradient descent with momentum on the MSE loss.
+\end{itemize}
+Both expose a \texttt{fit} method for training and \texttt{predict} for prediction, which makes them interchangeable in cross-validation.
+
+\subsection{Comparison of the Coefficients}
+
+Both methods were used to fit the model with all 46 variables to the training sample. Gradient descent converged after 2,863 iterations; its final training loss (0.0116136 in log scale) coincides with the OLS MSE to 9 significant digits (Fig.~\ref{fig:gdloss}). The coefficients are compared in Table~\ref{tab:coefficients}: the largest absolute difference is $1.5 \times 10^{-4}$ (for small city dummy variables, which converge most slowly), and the differences for the main variables are of order $10^{-6}$ or smaller. Therefore, it can be concluded that both methods give practically the same model; the least squares method is exact and faster for a problem of this size, while gradient descent would scale better to very large numbers of features.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.65\textwidth]{lab1/gd_loss.pdf}
+	\caption{Convergence of gradient descent (log--log scale)}
+	\label{fig:gdloss}
+\end{figure}
+
+{\footnotesize
+\input{tables/lab1/coefficients}
+}
+
+\subsection{Significance of the Coefficients}
+
+Table~\ref{tab:significance_full} contains the results of the $t$-test for the full model. Four variables are not significant at $\alpha = 0.05$: \var{age} ($p = 0.35$), \var{renovated} ($p = 0.33$), \var{city\_Boucherville} ($p = 0.94$) and \var{city\_Saint-Bruno-de-Montarville} ($p = 0.23$).
+
+{\footnotesize
+\input{tables/lab1/significance_full}
+}
+
+The model was modified by \textbf{backward elimination}: the variable with the largest $p$-value is removed, the model is refitted and the procedure is repeated until all remaining variables are significant (Table~\ref{tab:elim}).
+
+\begin{table}[H]
+	\centering
+	\caption{Steps of backward elimination}
+	\label{tab:elim}
+	\small
+	\input{tables/lab1/elimination}
+\end{table}
+
+The interpretation of the removed variables is reasonable:
+\begin{itemize}
+	\item \var{age} is redundant given \var{years\_since\_update}: what matters is how long ago the property was built \textit{or} renovated;
+	\item \var{renovated} is likewise already captured by \var{years\_since\_update};
+	\item prices in Boucherville and Saint-Bruno-de-Montarville do not differ significantly from Montréal (the reference city), so these cities are merged with the reference level.
+\end{itemize}
+
+The final model contains 42 significant variables (Table~\ref{tab:significance_final}). The column \textit{Effect} gives the percentage change of the price for a one-unit change of the variable (one standard deviation for numeric variables).
+
+{\footnotesize
+\input{tables/lab1/significance_final}
+}
+
+The most important findings:
+\begin{itemize}
+	\item one standard deviation (472 sqft) of extra living area increases the price by \textbf{19.9\%};
+	\item each standard deviation of \var{sale\_year} (1.33 years) adds 11.3\%, i.e.\ prices grew by about 8\% per year;
+	\item each standard deviation of \var{years\_since\_update} decreases the price by 3.8\%; a garage adds 3.1\%, a basement 1.1\%;
+	\item location has the largest effect among categorical variables: compared to Montréal, a property in Baie-Comeau costs 64.8\% less, in Sept-Îles 60.7\% less and in Québec City 27.9\% less, while in Terrebonne it costs 14.0\% more;
+	\item at equal area and number of rooms, a townhouse is 12.7\% cheaper and a bungalow 10.3\% more expensive than a single-family house.
+\end{itemize}
+
+By the absolute value of the $t$-statistic, the three most significant variables are \var{sale\_year} ($t = 62.3$), \var{living\_area\_sqft} ($t = 51.7$) and \var{city\_Québec} ($t = -50.1$).
+
+\subsection{Cross-Validation of the Model}
+
+The final model (significant variables, least squares estimation) was evaluated with 5-fold cross-validation on the training sample. In every fold the preprocessing was refitted on the four training folds only. The results are presented in Table~\ref{tab:cvfolds}.
+
+\begin{table}[H]
+	\centering
+	\caption{5-fold cross-validation of the final model}
+	\label{tab:cvfolds}
+	\small
+	\input{tables/lab1/cv_folds}
+\end{table}
+
+The results are very stable across folds: $R^2$ varies only between 0.895 and 0.905 and RMSE by about $\pm 1{,}400$ CAD around 55,700 CAD. The model explains about 90\% of the price variance, and the mean absolute percentage error is 8.6\%.
+
+\subsection{Comparison of Models with Different Sets of Variables}
+
+5-fold cross-validation (with the same folds) was performed for three cases:
+\begin{enumerate}
+	\item only significant variables (42 variables);
+	\item only the 3 most significant variables (\var{sale\_year}, \var{living\_area\_sqft}, \var{city\_Québec});
+	\item all possible variables (46 variables, including the 4 insignificant ones).
+\end{enumerate}
+
+\begin{table}[H]
+	\centering
+	\caption{Cross-validation results (mean $\pm$ standard deviation over 5 folds)}
+	\label{tab:cvsummary}
+	\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\input{tables/lab1/cv_summary}
+\end{table}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{lab1/cv_boxplots.pdf}
+	\caption{Distribution of the error metrics over 5 folds for the three models}
+	\label{fig:cvbox}
+\end{figure}
+
+Table~\ref{tab:cvsummary} and Fig.~\ref{fig:cvbox} show that:
+\begin{itemize}
+	\item the \textbf{Top 3} model has by far the highest errors: RMSE is 2.2 times larger (122.6 vs.\ 55.7 thousand CAD), MAPE is 22.2\% instead of 8.6\%, and it explains only 51\% of the variance. Three variables cannot capture the effects of the other 31 cities, of the property type and of the number of rooms;
+	\item the Top 3 model also has the \textbf{greatest dispersion} (RMSE standard deviation 4,898 CAD vs.\ about 1,400 CAD; $R^2$ standard deviation 0.035 vs.\ 0.004) -- a model that is too simple is more sensitive to which records fall into the validation fold;
+	\item the \textbf{Significant} and \textbf{All} models are practically indistinguishable; the model with significant variables only is slightly better on every mean metric (RMSE 55,703 vs.\ 55,779 CAD) and is simpler, so removing insignificant variables did not lose any information. The dispersion of both models is similar.
+\end{itemize}
+The model with significant variables was therefore chosen as the final model.
+
+\subsection{Evaluation on the Test Data}
+
+All three models were trained on the full training sample and evaluated on the 1,000 test records (Table~\ref{tab:test}).
+
+\begin{table}[H]
+	\centering
+	\caption{Error metrics on the training and test samples}
+	\label{tab:test}
+	\small
+	\input{tables/lab1/test_metrics}
+\end{table}
+
+The final model achieves $R^2 = 0.905$, RMSE $= 55{,}758$ CAD, MAE $= 40{,}033$ CAD and MAPE $= 8.39\%$ on the test sample. The test errors are almost identical to the training and cross-validation errors, so the model does not overfit. 67.5\% of the test predictions are within $\pm 10\%$ of the actual price and 93.8\% within $\pm 20\%$.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.95\textwidth]{lab1/test_residuals.pdf}
+	\caption{Error analysis of the final model on the test sample}
+	\label{fig:resid}
+\end{figure}
+
+Error analysis (Fig.~\ref{fig:resid}):
+\begin{enumerate}[label=(\alph*)]
+	\item predictions lie close to the ideal line over the whole price range; the largest deviations occur for the most expensive properties (above 1 million CAD), which are rare;
+	\item residuals in CAD have no systematic trend, but their spread increases with the predicted price; this is expected for a model with a logarithmic target, where errors are proportional to the price;
+	\item the log residuals are symmetric and close to normal (Shapiro--Wilk $p = 0.055$, normality not rejected at $\alpha = 0.05$);
+	\item the Q--Q plot is almost straight, with only slight deviations in the tails.
+\end{enumerate}
+Thus the assumptions of linear regression (zero-mean, normally distributed errors with constant spread in the log scale) are satisfied well.
+
+\begin{table}[H]
+	\centering
+	\caption{Test MAPE by property type}
+	\label{tab:errtype}
+	\small
+	\input{tables/lab1/test_error_by_type}
+\end{table}
+
+Table~\ref{tab:errtype} shows that the error is lowest for Single Family houses (7.8\%), which are the most numerous in the training data, and highest for Duplexes and Triplexes (about 10\%), which are fewer and more varied.
+
+\subsection{Comparison with scikit-learn}
+\label{sec:sklearn}
+
+The final model was also fitted with \texttt{sklearn.linear\_model.LinearRegression} on the same prepared data. The coefficients coincide with those of the custom least squares implementation up to $10^{-12}$ (Table~\ref{tab:skcoef}, first rows), and the test metrics of all three implementations are identical to the reported precision (Table~\ref{tab:skcmp}). This confirms the correctness of the custom implementations.
+
+\begin{table}[H]
+	\centering
+	\caption{Coefficients of custom OLS and scikit-learn (first 12 of 43)}
+	\label{tab:skcoef}
+	\small
+	\input{tables/lab1/sklearn_coefficients}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Test metrics of custom and scikit-learn implementations}
+	\label{tab:skcmp}
+	\small
+	\input{tables/lab1/sklearn_comparison}
+\end{table}
+
+\subsection{Model Prepared for Use}
+
+The fitted preprocessor and the final least squares model were wrapped into the class \texttt{HousePricePredictor}. Its method \texttt{predict\_one} accepts a single record in the original format of the dataset (a Python dictionary with raw values, missing values allowed), performs the same transformations as for the training data, and returns the predicted price in CAD:
+
+\begin{lstlisting}
+predictor = HousePricePredictor(prep, final_ols, selected)
+predictor.predict_one({
+    "city": "Laval", "neighborhood": "Fabreville",
+    "property_type": "Single Family", "bedrooms": 4, "bathrooms": 2,
+    "living_area_sqft": 1800, "lot_size_sqft": 7500, "year_built": 1985,
+    "renovation_year": None, "garage": "Yes", "basement": "Yes",
+    "sale_year": 2024})                                  # -> 706,176 CAD
+\end{lstlisting}
+
+For an 850 sqft condo in Montréal built in 1995, renovated in 2018 and sold in 2025, the predicted price is 480,231 CAD. Table~\ref{tab:samplepred} shows predictions made in this way for the first test records.
+
+\begin{table}[H]
+	\centering
+	\caption{Predictions for single test records in the original format}
+	\label{tab:samplepred}
+	\small
+	\input{tables/lab1/sample_predictions}
+\end{table}
+
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+A multivariable linear regression model was built using the dataset of residential property sales in Quebec. The data quality analysis showed that outliers are few and realistic, so they were clipped rather than removed. The right-skewed price was modelled in the logarithmic scale.
+
+The coefficients computed with the custom least squares and gradient descent (with momentum) implementations are almost identical, and the least squares coefficients match scikit-learn up to $10^{-12}$. Significance testing and backward elimination removed four insignificant variables (\var{age}, \var{renovated} and two city dummies), which did not reduce the accuracy. The most influential factors are location, living area, sale year (market growth of about 8\% per year) and property type.
+
+5-fold cross-validation showed that the model with significant variables ($R^2 = 0.900 \pm 0.004$, MAPE $8.6\%$) is as accurate as the full model and much better and more stable than the model with only three variables ($R^2 = 0.51 \pm 0.04$, MAPE $22.2\%$). On the test sample the final model achieved $R^2 = 0.905$, RMSE $= 55{,}758$ CAD and MAPE $= 8.4\%$, with approximately normal residuals and no signs of overfitting. The model is wrapped into a predictor that accepts a single record in the original format.
+
+\appendix
+
+\section{Source Code}
+\label{app:code}
+
+\lstinputlisting[caption={Data analysis and linear regression (\texttt{code/lab1\_regression.py})}]{../code/lab1_regression.py}
+
+\end{document}
